@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BullCallCalc Pro</title>
+  <meta name="theme-color" content="#0b0b10">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>BullCallCalc Pro</h1>
+    <nav>
+      <button id="historyBtn" title="History">⟲</button>
+      <button id="exportBtn" title="Export chart">⬇︎</button>
+      <button id="installBtn" title="Install" hidden>＋</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card" id="inputsCard" aria-labelledby="inputsTitle">
+      <h2 id="inputsTitle">Inputs</h2>
+      <form id="calcForm" novalidate>
+        <div class="grid grid-3">
+          <label><span>Underlying spot</span>
+            <input type="number" id="spot" inputmode="decimal" step="any" placeholder="e.g. 1950" required>
+          </label>
+          <label><span>Days to expiry</span>
+            <input type="number" id="days" inputmode="numeric" step="1" placeholder="e.g. 30" required>
+          </label>
+          <label><span>Volatility % (IV)</span>
+            <input type="number" id="iv" inputmode="decimal" step="any" placeholder="e.g. 45" required>
+          </label>
+        </div>
+
+        <div class="grid grid-4">
+          <label><span>Floor strike</span>
+            <input type="number" id="k1" inputmode="decimal" step="any" placeholder="e.g. 1800" required>
+          </label>
+          <label><span>Floor ask premium</span>
+            <input type="number" id="ask1" inputmode="decimal" step="any" placeholder="e.g. 70" required>
+          </label>
+          <label><span>Ceiling strike</span>
+            <input type="number" id="k2" inputmode="decimal" step="any" placeholder="e.g. 2000" required>
+          </label>
+          <label><span>Ceiling bid premium</span>
+            <input type="number" id="bid2" inputmode="decimal" step="any" placeholder="e.g. 40" required>
+          </label>
+        </div>
+
+        <div class="grid grid-3">
+          <label><span>Risk free %</span>
+            <input type="number" id="rf" inputmode="decimal" step="any" placeholder="e.g. 4" value="4">
+          </label>
+          <label><span>Dividend yield %</span>
+            <input type="number" id="q" inputmode="decimal" step="any" placeholder="e.g. 0">
+          </label>
+          <label><span>Contract multiplier</span>
+            <input type="number" id="mult" inputmode="decimal" step="any" placeholder="e.g. 1 or 100" value="1">
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="calcBtn">Calculate</button>
+          <button type="button" id="resetBtn" class="ghost">Reset</button>
+          <label class="inline"><input type="checkbox" id="showTheo"> Show theoretical value curve</label>
+        </div>
+        <p class="hint">Validation: ceiling strike must be higher than floor strike. All numeric inputs must be positive except rates which may be zero.</p>
+      </form>
+    </section>
+
+    <section class="card" id="resultsCard" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle">Results</h2>
+      <div class="results-grid">
+        <div><span class="label">Net Debit</span><span id="netDebit" class="value"></span></div>
+        <div><span class="label">Max Loss</span><span id="maxLoss" class="value"></span></div>
+        <div><span class="label">Max Gain</span><span id="maxGain" class="value"></span></div>
+        <div><span class="label">Breakeven</span><span id="breakeven" class="value"></span></div>
+        <div><span class="label">Reward to Risk</span><span id="rr" class="value"></span></div>
+        <div><span class="label">Leverage</span><span id="lev" class="value"></span></div>
+      </div>
+
+      <details class="card nested">
+        <summary>Theoretical prices</summary>
+        <div class="results-grid">
+          <div><span class="label">Long call theo</span><span id="c1" class="value"></span></div>
+          <div><span class="label">Short call theo</span><span id="c2" class="value"></span></div>
+          <div><span class="label">Spread theo</span><span id="cSp" class="value"></span></div>
+          <div><span class="label">Price vs theo</span><span id="cDiff" class="value"></span></div>
+        </div>
+      </details>
+
+      <details class="card nested">
+        <summary>Greeks</summary>
+        <div class="greeks">
+          <table>
+            <thead>
+              <tr><th></th><th>Delta</th><th>Gamma</th><th>Vega /1%</th><th>Theta /day</th><th>Rho</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Long call</td><td id="d1"></td><td id="g1"></td><td id="v1"></td><td id="t1"></td><td id="r1"></td></tr>
+              <tr><td>Short call</td><td id="d2"></td><td id="g2"></td><td id="v2"></td><td id="t2"></td><td id="r2"></td></tr>
+              <tr class="sum"><td>Spread</td><td id="dS"></td><td id="gS"></td><td id="vS"></td><td id="tS"></td><td id="rS"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="card nested">
+        <summary>Probabilities</summary>
+        <div class="results-grid">
+          <div><span class="label">P(ITM at floor)</span><span id="p1" class="value"></span></div>
+          <div><span class="label">P(above breakeven)</span><span id="pBE" class="value"></span></div>
+          <div><span class="label">P(above ceiling)</span><span id="p2" class="value"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" id="chartCard" aria-labelledby="chartTitle" hidden>
+      <h2 id="chartTitle">Payoff and Value</h2>
+      <canvas id="payoff" width="1400" height="820" role="img" aria-label="Payoff diagram"></canvas>
+      <div class="legend">
+        <span class="chip"></span><span>Payoff at expiry</span>
+        <span class="chip dashed"></span><span>Strikes</span>
+        <span class="chip marker"></span><span>Breakeven</span>
+        <span class="chip theo"></span><span>Theoretical value today</span>
+      </div>
+    </section>
+
+    <dialog id="historyDialog">
+      <form method="dialog" id="historyForm">
+        <h3>History</h3>
+        <div id="historyList" class="history-list" role="list"></div>
+        <menu>
+          <button value="close">Close</button>
+          <button type="button" id="clearHistory" class="ghost">Clear</button>
+        </menu>
+      </form>
+    </dialog>
+  </main>
+
+  <footer>
+    <p>Local only. No data leaves this device.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
